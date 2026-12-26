@@ -1,0 +1,12 @@
+DEMONSTRATION POLICY — NOT AN OFFICIAL COMPANY POLICY
+
+Password and account security demonstration
+Use a unique password for each work account and store it only in an approved
+password manager. Never share passwords or one-time verification codes with
+another person. Enable multi-factor authentication whenever it is available.
+
+Lock your screen when stepping away from a device. Treat unexpected sign-in
+prompts, password reset messages, and requests for credentials as suspicious.
+Report suspected phishing, account compromise, or accidental disclosure to the
+IT support team promptly. These examples do not replace approved company
+security procedures.

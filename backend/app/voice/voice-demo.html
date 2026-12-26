@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorkMate AI voice demo</title>
+  <style>
+    :root { color-scheme: light; font-family: Segoe UI, Arial, sans-serif; }
+    body { margin: 0; background: #f3f6fa; color: #172033; }
+    main { box-sizing: border-box; max-width: 760px; margin: 32px auto; padding: 28px; }
+    .card { background: white; border: 1px solid #dbe3ee; border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px #263a5810; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 5vw, 2.2rem); }
+    p { line-height: 1.55; }
+    .muted { color: #58657a; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+    button { border: 0; border-radius: 9px; padding: 11px 16px; background: #174ea6; color: white; font: inherit; cursor: pointer; }
+    button.secondary { background: #e7edf7; color: #172033; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .status { min-height: 1.5em; font-weight: 600; }
+    .error { color: #a32424; }
+    section { margin-top: 20px; padding-top: 12px; border-top: 1px solid #e5eaf1; }
+    .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    audio { display: block; width: 100%; margin-top: 12px; }
+    @media (max-width: 600px) { main { margin: 0 auto; padding: 14px; } .card { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <h1>WorkMate AI voice demo</h1>
+      <p class="muted">Ask an HR or IT helpdesk question. Speech recognition and spoken replies run on this backend.</p>
+      <div class="controls">
+        <button id="start" type="button">Start recording</button>
+        <button id="stop" class="secondary" type="button" disabled>Stop recording</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Ready to record.</p>
+      <section>
+        <h2>Your question</h2>
+        <p id="transcript" class="text muted">Your transcription will appear here.</p>
+      </section>
+      <section>
+        <h2>WorkMate AI</h2>
+        <p id="answer" class="text muted">The answer will appear here.</p>
+        <button id="play" class="secondary" type="button" hidden>Play spoken answer</button>
+        <audio id="reply" controls hidden></audio>
+      </section>
+    </div>
+  </main>
+  <script>
+    const startButton = document.querySelector("#start");
+    const stopButton = document.querySelector("#stop");
+    const status = document.querySelector("#status");
+    const transcript = document.querySelector("#transcript");
+    const answer = document.querySelector("#answer");
+    const reply = document.querySelector("#reply");
+    const playButton = document.querySelector("#play");
+    let recorder = null;
+    let stream = null;
+    let parts = [];
+    let recordingMime = "";
+    let conversationId = null;
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function chooseMimeType() {
+      if (!window.MediaRecorder) return "";
+      return ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+        .find((candidate) => MediaRecorder.isTypeSupported(candidate)) || "";
+    }
+
+    startButton.addEventListener("click", async () => {
+      if (recorder && recorder.state === "recording") return;
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        setStatus("This browser does not support microphone recording.", true);
+        return;
+      }
+      try {
+        recordingMime = chooseMimeType();
+        if (!recordingMime) {
+          setStatus("This browser does not offer a supported audio recording format.", true);
+          return;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recorder = new MediaRecorder(stream, { mimeType: recordingMime });
+        parts = [];
+        recorder.addEventListener("dataavailable", (event) => {
+          if (event.data.size) parts.push(event.data);
+        });
+        recorder.addEventListener("stop", sendRecording, { once: true });
+        recorder.start();
+        startButton.disabled = true;
+        stopButton.disabled = false;
+        transcript.textContent = "Recording…";
+        answer.textContent = "";
+        playButton.hidden = true;
+        reply.hidden = true;
+        setStatus("Recording. Click Stop recording when you are done.");
+      } catch (error) {
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        startButton.disabled = false;
+        stopButton.disabled = true;
+        setStatus(error?.name === "NotAllowedError"
+          ? "Microphone access was denied. Allow microphone access and try again."
+          : "The microphone could not be started.", true);
+      }
+    });
+
+    stopButton.addEventListener("click", () => {
+      if (!recorder || recorder.state !== "recording") return;
+      stopButton.disabled = true;
+      recorder.stop();
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+    });
+
+    async function sendRecording() {
+      startButton.disabled = true;
+      stopButton.disabled = true;
+      setStatus("Transcribing and processing your question…");
+      try {
+        const blob = new Blob(parts, { type: recordingMime });
+        const form = new FormData();
+        form.append("audio", blob, "question.webm");
+        if (conversationId) form.append("conversation_id", conversationId);
+        const response = await fetch("/api/voice/chat", { method: "POST", body: form });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "The voice request failed.");
+        transcript.textContent = data.transcript || "No transcription was returned.";
+        answer.textContent = data.answer || "No answer was returned.";
+        conversationId = data.conversation_id || conversationId;
+        reply.src = data.audio_url;
+        reply.hidden = false;
+        playButton.hidden = false;
+        setStatus(data.status === "rejected" ? "The request was rejected by the helpdesk guardrails." : "Done. Use the audio player to hear the answer.");
+      } catch (error) {
+        setStatus(error.message || "The voice request failed.", true);
+      } finally {
+        parts = [];
+        recorder = null;
+        startButton.disabled = false;
+        stopButton.disabled = true;
+      }
+    }
+
+    playButton.addEventListener("click", () => {
+      reply.play().catch(() => setStatus("The audio could not be played. Use the audio controls to retry.", true));
+    });
+  </script>
+</body>
+</html>
