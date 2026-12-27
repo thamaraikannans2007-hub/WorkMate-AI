@@ -81,7 +81,7 @@ raised, but it was a real inconsistency for type checking and future edits.
 | Voice concurrency | unbounded; every request could load/run speech models concurrently | `VOICE_MAX_CONCURRENT_REQUESTS` (default 1) |
 | Frontend request timeout | `120_000` literal in `api.ts` | `VITE_API_TIMEOUT_MS` |
 | Frontend voice timeout | `180_000` literal in `voiceService.ts` | `VITE_VOICE_TIMEOUT_MS` |
-| Dev proxy target | `http://localhost:8000` — did not match the documented backend port | `http://127.0.0.1:8001` |
+| Dev proxy target | `frontend/vite.config.ts` | `http://127.0.0.1:8002` |
 
 Business rules (tool round limit, ticket preview TTL, guardrail patterns,
 chunk size, similarity threshold) were deliberately **left in code**: they are
@@ -138,7 +138,7 @@ domain behaviour, not deployment configuration.
 | `backend/app/run.py` (new) | Windows-safe entry point: starts uvicorn on `asyncio.SelectorEventLoop(selectors.SelectSelector())`, which psycopg supports. Honours `WORKMATE_API_HOST` / `WORKMATE_API_PORT`. |
 | `backend/app/memory/checkpointer.py` | Detects an unsupported Proactor loop and logs an actionable message instead of a silent generic failure; logs the exception **type** for connection and setup failures (never the message, so no connection details leak). |
 | `backend/app/mcp/tools/leave_tools.py` | Imports `Decimal` (latent annotation defect). |
-| `frontend/vite.config.ts` | Dev proxy corrected from port 8000 to the documented 8001. |
+| `frontend/vite.config.ts` | Dev proxy and frontend API base use port 8002. |
 
 ### 2.2 Deduplication and code quality
 

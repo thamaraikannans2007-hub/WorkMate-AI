@@ -27,7 +27,7 @@ export const apiTimeouts = {
 };
 
 export const api = axios.create({
-  baseURL: configuredBaseUrl || "http://localhost:8001",
+  baseURL: configuredBaseUrl || "http://localhost:8002",
   timeout: apiTimeouts.request,
   withCredentials: false,
   headers: { Accept: "application/json" },

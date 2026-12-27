@@ -7,10 +7,10 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     proxy: {
-      // Matches the documented backend port (uvicorn --port 8001) and the
+      // Matches the documented backend port (uvicorn --port 8002) and the
       // default VITE_API_BASE_URL in .env.example.
-      "/api": "http://127.0.0.1:8001",
-      "/health": "http://127.0.0.1:8001",
+      "/api": "http://127.0.0.1:8002",
+      "/health": "http://127.0.0.1:8002",
     },
   },
 });

@@ -9,7 +9,7 @@ Run from `backend/` while the API is up:
 
     python scripts/smoke_api.py [base_url]
 
-The default base URL is http://127.0.0.1:8001. The script prints one line per
+The default base URL is http://127.0.0.1:8002. The script prints one line per
 check and exits with status 1 if any check fails.
 """
 
@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-DEFAULT_BASE_URL = "http://127.0.0.1:8001"
+DEFAULT_BASE_URL = "http://127.0.0.1:8002"
 REQUEST_TIMEOUT_SECONDS = 180
 
 

@@ -58,7 +58,7 @@ describe("VoicePage", () => {
       transcript: "How do I request leave?",
       answer: "Check the leave policy.",
       language: "en",
-      audio_url: "http://localhost:8000/api/voice/audio/abc",
+      audio_url: "http://localhost:8002/api/voice/audio/abc",
       sources: [],
       tools_used: [],
       conversation_id: "voice-thread123",
@@ -75,7 +75,7 @@ describe("VoicePage", () => {
     expect(screen.getByText("Check the leave policy.")).toBeInTheDocument();
     expect(screen.getByLabelText("Assistant audio response")).toHaveAttribute(
       "src",
-      "http://localhost:8000/api/voice/audio/abc",
+      "http://localhost:8002/api/voice/audio/abc",
     );
     await waitFor(() => expect(sendVoiceRecording).toHaveBeenCalledTimes(1));
     expect(vi.mocked(sendVoiceRecording).mock.calls[0][0]).toBeInstanceOf(Blob);

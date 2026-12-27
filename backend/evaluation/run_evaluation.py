@@ -25,7 +25,7 @@ from evaluation.evaluation_metrics import calculate_metrics
 
 QUESTIONS_PATH = Path(__file__).with_name("evaluation_questions.json")
 DEFAULT_RESULTS_PATH = Path(__file__).with_name("results") / "evaluation_results.json"
-DEFAULT_BASE_URL = "http://127.0.0.1:8001"
+DEFAULT_BASE_URL = "http://127.0.0.1:8002"
 # A combined employee+policy turn makes two Groq round trips, and the first
 # retrieval of a process also loads the embedding model. 120 s was tight enough
 # to cut a valid answer short, so the ceiling is 180 s.

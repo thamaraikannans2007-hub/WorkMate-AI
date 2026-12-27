@@ -1,4 +1,4 @@
-﻿# WorkMate AI
+# WorkMate AI
 
 WorkMate AI is a phased HR and IT helpdesk project. Phases 1-9 provide a
 FastAPI backend, structured employee models, policy retrieval with local
@@ -157,7 +157,7 @@ Then start the API:
 .\.venv312\Scripts\python.exe -m app.run
 ```
 
-`app.run` binds `127.0.0.1:8001` by default; override it with
+`app.run` binds `127.0.0.1:8002` by default; override it with
 `WORKMATE_API_HOST` / `WORKMATE_API_PORT`.
 
 > **Windows:** use `python -m app.run`, not a bare `uvicorn app.main:app`. uvicorn
@@ -167,8 +167,8 @@ Then start the API:
 > `app.run` starts uvicorn on a selector event loop. If you start the API another
 > way, the backend now logs which loop is unsupported and points at this command.
 
-The health endpoint is `http://127.0.0.1:8001/health`. Interactive API docs
-are available at `http://127.0.0.1:8001/docs`.
+The health endpoint is `http://127.0.0.1:8002/health`. Interactive API docs
+are available at `http://127.0.0.1:8002/docs`.
 
 With the API running, the live smoke test exercises health, prompt-injection
 rejection, policy retrieval, ticket preview with PII redaction, cancellation, and
@@ -189,7 +189,7 @@ guidance.
 With the API running, ingest the directory:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/api/rag/ingest
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8002/api/rag/ingest
 ```
 
 The response reports processed documents, skipped unchanged documents, and
@@ -202,7 +202,7 @@ PowerShell example:
 ```powershell
 $body = @{ question = "How should I request annual leave?" } | ConvertTo-Json
 Invoke-RestMethod -Method Post `
-  -Uri http://127.0.0.1:8001/api/rag/search `
+  -Uri http://127.0.0.1:8002/api/rag/search `
   -ContentType "application/json" `
   -Body $body
 ```
@@ -308,7 +308,7 @@ $body = @{
 } | ConvertTo-Json
 
 Invoke-RestMethod -Method Post `
-  -Uri http://127.0.0.1:8001/api/chat `
+  -Uri http://127.0.0.1:8002/api/chat `
   -ContentType "application/json" `
   -Body $body
 ```
@@ -550,7 +550,7 @@ Reproduce any of them from `backend/` with the API running:
 
 ```powershell
 $body = @{ message = "What is the sick leave policy?" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/api/chat `
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8002/api/chat `
   -ContentType "application/json" -Body $body
 ```
 
@@ -723,7 +723,7 @@ memory use but can make transcription slower on a 16 GB computer; choose `tiny`
 or `base` for quicker, lighter local use. Kokoro is explicitly configured to
 run on CPU too; a GPU is not required.
 
-Run the app from `backend/` and open `http://127.0.0.1:8001/voice-demo`.
+Run the app from `backend/` and open `http://127.0.0.1:8002/voice-demo`.
 Allow microphone access, record an HR or IT question, and stop the recording.
 The page shows the transcript and answer and provides playback controls. Try
 â€œWhat is the sick leave policy?â€ to test a safe question. You can also say
@@ -834,13 +834,13 @@ not supplied; retain the returned ID for the confirmation:
 
 ```powershell
 $preview = Invoke-RestMethod -Method Post `
-  -Uri http://127.0.0.1:8001/api/chat `
+  -Uri http://127.0.0.1:8002/api/chat `
   -ContentType 'application/json' `
   -Body (@{ message = 'My company laptop is not starting.' } | ConvertTo-Json)
 $preview.answer
 
 $created = Invoke-RestMethod -Method Post `
-  -Uri http://127.0.0.1:8001/api/chat `
+  -Uri http://127.0.0.1:8002/api/chat `
   -ContentType 'application/json' `
   -Body (@{
     message = 'Yes, create it.'
@@ -964,7 +964,7 @@ commands.
 ## Agent Evaluation — 10 Test Questions
 
 Ten questions were executed against the running WorkMate AI service on
-2026-12-26 at `http://127.0.0.1:8001` through `POST /api/chat`, which is the
+2026-12-26 at `http://127.0.0.1:8002` through `POST /api/chat`, which is the
 production path: input guardrails, the LangGraph workflow, Groq, the stdio MCP
 client, pgvector retrieval, and output redaction. Every answer below is the
 verbatim response captured in `backend/evaluation/results/evaluation_results.json`
@@ -976,7 +976,7 @@ The dataset is `backend/evaluation/evaluation_questions.json` and the runner is
 the API running:
 
 ```powershell
-.\.venv312\Scripts\python.exe -m evaluation.run_evaluation --base-url http://127.0.0.1:8001
+.\.venv312\Scripts\python.exe -m evaluation.run_evaluation --base-url http://127.0.0.1:8002
 ```
 
 The employee questions run against five demonstration employees seeded with
@@ -1277,11 +1277,11 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-The default `VITE_API_BASE_URL` is `http://localhost:8001`. Start the backend
+The default `VITE_API_BASE_URL` is `http://localhost:8002`. Start the backend
 from `backend/` in another terminal:
 
 ```powershell
-.\.venv312\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+.\.venv312\Scripts\python.exe -m app.run
 ```
 
 For direct browser requests, the backend allows the local Vite origins
@@ -1362,7 +1362,7 @@ design is in [`docs/architecture.md`](docs/architecture.md).
 | `VOICE_MAX_CONCURRENT_REQUESTS` | `1` | Recordings processed at once (1–8). Above the limit the voice endpoint answers `503` instead of queueing and exhausting RAM. |
 | `VITE_API_TIMEOUT_MS` | `120000` | Frontend request timeout (public value). |
 | `VITE_VOICE_TIMEOUT_MS` | `180000` | Frontend voice-upload timeout (public value). |
-| `WORKMATE_API_HOST` / `WORKMATE_API_PORT` | `127.0.0.1` / `8001` | Bind address for `python -m app.run`. |
+| `WORKMATE_API_HOST` / `WORKMATE_API_PORT` | `127.0.0.1` / `8002` | Bind address for `python -m app.run`. |
 
 No backend secret belongs in a `VITE_*` variable: every one of them is bundled
 into the browser build. `backend/.env` is gitignored and holds the only real
@@ -1390,7 +1390,7 @@ twice and every suite fails to collect on a lowercase-drive shell.
 
 ### Demo workflow
 
-1. Start the API with `python -m app.run` and open `http://127.0.0.1:8001/docs`.
+1. Start the API with `python -m app.run` and open `http://127.0.0.1:8002/docs`.
 2. `POST /api/rag/ingest` once to index `backend/data/policies/`.
 3. Start the frontend (`npm run dev`) and open the AI Assistant.
 4. Ask a policy question — the answer cites returned source filenames.
@@ -1402,7 +1402,7 @@ twice and every suite fails to collect on a lowercase-drive shell.
 7. Create a ticket: describe the issue, review the preview, then confirm. The
    preview redacts PII; creation needs `DEMO_EMPLOYEE_ID` set to an existing
    employee number.
-8. Voice: `http://127.0.0.1:8001/voice-demo` or the frontend Voice page, after
+8. Voice: `http://127.0.0.1:8002/voice-demo` or the frontend Voice page, after
    the speech models have been downloaded once.
 
 ### Docker
